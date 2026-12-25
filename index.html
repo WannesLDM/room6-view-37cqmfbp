@@ -5692,8 +5692,9 @@ void main(){ vec2 d=gl_PointCoord-0.5; float r=length(d)*2.0; float a=1.0-smooth
 <style id="phoneview">
 html,body{height:100%;overflow:hidden;background:#e8ecf1;overscroll-behavior:none}
 body{display:block!important}
-header,#left,#right,footer,#rbtn,#rpanel,#insp,#printpage,#layerBar,#hint{display:none!important}
+body>*:not(#view):not(#pv):not(script):not(style){display:none!important}
 #view{position:fixed!important;inset:0!important;touch-action:none;-webkit-user-select:none;user-select:none}
+#view>*:not(#gl){display:none!important}
 #pv{position:fixed;left:0;right:0;bottom:0;height:0;z-index:20;pointer-events:none}
 #pv button{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;border:1px solid #ffffffb0;background:#ffffffcc;backdrop-filter:blur(8px);color:#2c3843;box-shadow:0 2px 10px #0003;font:600 20px/1 system-ui,sans-serif;padding:0;display:grid;place-items:center}
 #pv .a{position:absolute;width:52px;height:52px;border-radius:14px}
@@ -5707,15 +5708,14 @@ header,#left,#right,footer,#rbtn,#rpanel,#insp,#printpage,#layerBar,#hint{displa
 </style>
 <script id="phoneview-js">
 (function () {
-  var wrap, canvas, pv, mode = 'orbit', placed = false;
+  var WALK_START = [3,8,-0.7,-0.1];
+  var canvas, pv, mbtn, mode = 'orbit', placed = false;
   function el(t, c, txt) { var e = document.createElement(t); e.className = c || ''; if (txt) e.textContent = txt; return e; }
-  function key(k, down) {
-    window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key: k, bubbles: true }));
-  }
+  function key(k, down) { window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key: k, bubbles: true })); }
   // turning = a synthetic drag on the picture (the planner turns the walker by dragging), started in a corner so nothing is clicked
-  var turnTimer = null, turnDir = 0, tx = 0;
+  var turnTimer = null, tx = 0;
   function turnStart(dir) {
-    if (turnTimer) return; turnDir = dir; tx = 4;
+    if (turnTimer) return; tx = 4;
     canvas.dispatchEvent(new PointerEvent('pointerdown', { button: 0, buttons: 1, clientX: tx, clientY: 4, pointerId: 77, bubbles: true }));
     turnTimer = setInterval(function () {
       tx += dir * 7; if (tx < 4 || tx > window.innerWidth - 4) { turnStop(); turnStart(dir); return; }
@@ -5735,28 +5735,27 @@ header,#left,#right,footer,#rbtn,#rpanel,#insp,#printpage,#layerBar,#hint{displa
     btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   }
   function setMode(m) {
-    var first = (m === 'walk' && !placed); mode = m; var b = document.querySelector('[data-view="' + (m === 'walk' ? 'walk' : 'orbit') + '"]');
-    if (b) b.click();
-    if (first) { placed = true; try { window.__r6.walkTo(3.0, 8.0, -0.7, -0.1); } catch (e) {} }      // first walk: inside the lab
+    var first = (m === 'walk' && !placed); mode = m;
+    var b = document.querySelector('[data-view="' + (m === 'walk' ? 'walk' : 'orbit') + '"]'); if (b) b.click();
+    if (first) { placed = true; if (WALK_START) { try { window.__r6.walkTo(WALK_START[0], WALK_START[1], WALK_START[2], WALK_START[3]); } catch (e) {} } }
     pv.className = m; mbtn.textContent = m === 'walk' ? '3D view' : 'Walk';
   }
-  var mbtn;
   function build() {
-    wrap = document.getElementById('view'); canvas = document.getElementById('gl');
-    if (!wrap || !canvas || !window.__r6) return false;
+    canvas = document.getElementById('gl');
+    if (!canvas || !window.__r6) return false;
     pv = el('div'); pv.id = 'pv';
     var u = el('button', 'a u', '▲'), d = el('button', 'a d', '▼'), l = el('button', 'a l', '◀'), r = el('button', 'a r', '▶');
     [[u, 'ArrowUp'], [d, 'ArrowDown']].forEach(function (p) { hold(p[0], function () { key(p[1], true); }, function () { key(p[1], false); }); });
     hold(l, function () { turnStart(-1); }, turnStop); hold(r, function () { turnStart(1); }, turnStop);
     u.setAttribute('aria-label', 'Walk forward'); d.setAttribute('aria-label', 'Walk back'); l.setAttribute('aria-label', 'Turn left'); r.setAttribute('aria-label', 'Turn right');
-    mbtn = el('button', 'm', 'Walk'); mbtn.addEventListener('click', function () { setMode(mode === 'walk' ? 'orbit' : 'walk'); });
+    mbtn = el('button', 'm', 'Walk'); mbtn.setAttribute('aria-label', 'Switch between the 3D view and Walk');
+    mbtn.addEventListener('click', function () { setMode(mode === 'walk' ? 'orbit' : 'walk'); });
     pv.append(u, d, l, r, mbtn); document.body.appendChild(pv);
     try { var lb = document.getElementById('tLabels'); if (lb && lb.classList.contains('on')) lb.click(); } catch (e) {}   // no text labels over the picture
-    setMode('orbit');      // opens on the whole room; the Walk button puts you inside
+    setMode('orbit');      // opens on the whole room; the button puts you inside
     return true;
   }
   function boot() { if (!build()) setTimeout(boot, 200); }
   if (document.readyState === 'complete') setTimeout(boot, 300); else window.addEventListener('load', function () { setTimeout(boot, 300); });
 })();
-</script>
-</body></html>
+</script></body></html>
